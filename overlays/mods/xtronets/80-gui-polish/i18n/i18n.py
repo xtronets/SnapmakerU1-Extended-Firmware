@@ -18,6 +18,9 @@ Commands (see README.md for the full workflow):
   update  <dir>                    merge new firmware texts, write todo.json
   apply                            merge a translated todo.json, refresh source/
   check                            validate the Polish files
+  merge   <dir> <out>              build-time merge: write Polish files for the firmware in <dir> to
+                                   <out> without changing the repo; texts that are new or changed in
+                                   English stay English and are listed in <out>/todo.json
 """
 import json
 import re
@@ -204,6 +207,43 @@ def cmd_apply():
     cmd_check()
 
 
+# ---------------------------------------------------------------- merge
+def cmd_merge(d, out):
+    new_ui, new_exc = stock_files(d)
+    old_ui, old_exc = load(EN_UI), load(EN_EXC)
+    pl_ui, pl_exc, tpl = load(PL_UI), load(PL_EXC), load(TEMPLATES)
+    todo_ui, todo_exc = {}, {}
+
+    # Never reuse Polish made from a different English text: its meaning or its
+    # %d/%s placeholders may no longer match what the GUI passes in
+    out_ui = {}
+    for k, v in new_ui.items():
+        if k in ("_meta", "language_name"):
+            out_ui[k] = v
+        elif k in pl_ui and old_ui.get(k) == v:
+            out_ui[k] = pl_ui[k]
+        else:
+            out_ui[k] = todo_ui[k] = v
+    out_ui["language_name"] = "Polski"
+
+    out_exc = {}
+    for k, v in new_exc.items():
+        t, nums, axes = template(v)
+        if t in tpl:
+            out_exc[k] = fill(tpl[t], nums, axes)
+        elif k in pl_exc and old_exc.get(k) == v:
+            out_exc[k] = pl_exc[k]
+        else:
+            out_exc[k] = todo_exc[k] = v
+
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    save(out / "pl.json", out_ui)
+    save(out / "exception_pl.json", out_exc)
+    save(out / "todo.json", {"ui": todo_ui, "errors": todo_exc})
+    print(f">> Merged: {len(todo_ui)} UI texts and {len(todo_exc)} error messages stay in English")
+
+
 # ---------------------------------------------------------------- check
 def cmd_check():
     en_ui, en_exc = load(EN_UI), load(EN_EXC)
@@ -236,7 +276,7 @@ def cmd_check():
 
 def main(argv):
     cmds = {"extract": (cmd_extract, 2), "status": (cmd_status, 1), "update": (cmd_update, 1),
-            "apply": (cmd_apply, 0), "check": (cmd_check, 0)}
+            "apply": (cmd_apply, 0), "check": (cmd_check, 0), "merge": (cmd_merge, 2)}
     if len(argv) < 1 or argv[0] not in cmds or len(argv) - 1 != cmds[argv[0]][1]:
         print(__doc__)
         return 2

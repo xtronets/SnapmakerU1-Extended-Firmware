@@ -26,6 +26,15 @@ i zostawia do przetłumaczenia tylko nowe lub zmienione teksty.
 Komunikaty błędów są tłumaczone przez szablony, więc nowy kod błędu, który
 używa znanego zdania (np. kolejna głowica), tłumaczy się sam.
 
+### Automatyczne wydania
+
+Workflow `.github/workflows/polish_firmware.yaml` (gałąź `develop`) co 3 godziny
+uruchamia `auto_release.sh`: pobiera nowe wydanie paxx12, dokleja polskie GUI
+(`patch_image.sh`) i publikuje je w tym repo jako `pl-rolling` albo `<tag>-pl`.
+Sync forka nie jest do tego potrzebny. Teksty nowe lub zmienione zostają po
+angielsku i trafiają do `todo.json` przy wydaniu. Po wypchnięciu poprawionego
+tłumaczenia na `gui-polish` takie wydanie zbuduje się ponownie samo.
+
 ### Krok po kroku (po syncu forka z paxx12)
 
 Wszystkie polecenia uruchamiaj w katalogu repo, w środowisku `./dev.sh bash`
@@ -67,8 +76,8 @@ Wszystkie polecenia uruchamiaj w katalogu repo, w środowisku `./dev.sh bash`
    ```bash
    ./dev.sh make build PROFILE=extended-xtronets
    ```
-   Skrypt budowania ostrzega (`!! WARNING`), jeśli tłumaczenie nie pasuje do
-   tekstów w budowanym firmware. Brakujące teksty GUI pokaże wtedy po angielsku.
+   Skrypt budowania wypisuje, ile tekstów nie pasuje do tłumaczenia. Zostaną
+   one po angielsku.
 
 ### Gdy build się zatrzyma na etykiecie „Türkçe”
 
