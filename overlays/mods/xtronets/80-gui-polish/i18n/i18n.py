@@ -8,6 +8,8 @@ Files (relative to this script):
   ../files/exception_pl.json       Polish error messages (installed as exception_tr-TR.json)
   source/en-GB.json                English texts the translation was made from
   source/exception_en-GB.json      English error messages the translation was made from
+  older.json                       translations of English texts that newer firmware changed,
+                                   so images of older firmware stay fully Polish
   exception_templates.json         English error template -> Polish template
                                    ({N} = toolhead/feeder number, {A} = axis X/Y/Z)
   todo.json                        written by `update`: what still needs translating
@@ -41,6 +43,7 @@ EN_UI = SRC / "en-GB.json"
 EN_EXC = SRC / "exception_en-GB.json"
 TEMPLATES = HERE / "exception_templates.json"
 TODO = HERE / "todo.json"
+OLDER = HERE / "older.json"
 
 UI_REL = "home/lava/resource/locales/en-GB.json"
 EXC_REL = "home/lava/resource/text/exception_en-GB.json"
@@ -180,9 +183,12 @@ def cmd_apply():
     d = todo["_source_dir"]
     new_ui, new_exc = stock_files(d)
     pl_ui, tpl = load(PL_UI), load(TEMPLATES)
+    older = load(OLDER)
     left = 0
     for k, e in todo["ui"].items():
         if e["pl"]:
+            if e["old_en"] and e["old_pl"]:
+                older.setdefault(k, {})[e["old_en"]] = e["old_pl"]
             pl_ui[k] = e["pl"]
         else:
             left += 1
@@ -199,6 +205,7 @@ def cmd_apply():
         pl_exc[k] = fill(tpl[t], nums, axes)
     save(PL_UI, {k: pl_ui[k] for k in new_ui})
     save(PL_EXC, pl_exc)
+    save(OLDER, older)
     save(TEMPLATES, dict(sorted(tpl.items())))
     shutil.copy(Path(d) / "en-GB.json", EN_UI)
     shutil.copy(Path(d) / "exception_en-GB.json", EN_EXC)
@@ -212,6 +219,7 @@ def cmd_merge(d, out):
     new_ui, new_exc = stock_files(d)
     old_ui, old_exc = load(EN_UI), load(EN_EXC)
     pl_ui, pl_exc, tpl = load(PL_UI), load(PL_EXC), load(TEMPLATES)
+    older = load(OLDER)
     todo_ui, todo_exc = {}, {}
 
     # Never reuse Polish made from a different English text: its meaning or its
@@ -222,6 +230,8 @@ def cmd_merge(d, out):
             out_ui[k] = v
         elif k in pl_ui and old_ui.get(k) == v:
             out_ui[k] = pl_ui[k]
+        elif v in older.get(k, {}):
+            out_ui[k] = older[k][v]
         else:
             out_ui[k] = todo_ui[k] = v
     out_ui["language_name"] = "Polski"

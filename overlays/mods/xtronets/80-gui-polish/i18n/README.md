@@ -32,8 +32,18 @@ Workflow `.github/workflows/polish_firmware.yaml` (gałąź `develop`) co 3 godz
 uruchamia `auto_release.sh`: pobiera nowe wydanie paxx12, dokleja polskie GUI
 (`patch_image.sh`) i publikuje je w tym repo jako `pl-rolling` albo `<tag>-pl`.
 Sync forka nie jest do tego potrzebny. Teksty nowe lub zmienione zostają po
-angielsku i trafiają do `todo.json` przy wydaniu. Po wypchnięciu poprawionego
-tłumaczenia na `gui-polish` takie wydanie zbuduje się ponownie samo.
+angielsku i trafiają do `todo.json` przy wydaniu. Po wypchnięciu zmian w
+tłumaczeniu na `gui-polish` oba wydania zbudują się ponownie same.
+
+### Strona Firmware Config
+
+Tłumaczenie jest w `../webui/web_pl.json` (angielski → polski, `{N}` = numer
+głowicy). `webui.py install` dokłada do strony skrypt `polish.js`, który
+podmienia teksty w przeglądarce. Nieznane teksty i logi poleceń zostają po
+angielsku. Brakujące teksty pokazuje:
+```bash
+overlays/mods/xtronets/80-gui-polish/webui/webui.py status <rootfs>/usr/local/share/firmware-config
+```
 
 ### Krok po kroku (po syncu forka z paxx12)
 

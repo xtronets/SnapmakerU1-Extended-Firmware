@@ -10,8 +10,8 @@
 #
 # A release remembers its source in a comment in its notes:
 #   <!-- polish-gui src=<sha256> i18n=<commit> todo=<count> -->
-# It is rebuilt when the paxx12 image changes, or when it still had English
-# texts and the translation has been updated since. FORCE=true always rebuilds.
+# It is rebuilt when the paxx12 image or the translation changes.
+# FORCE=true always rebuilds.
 
 set -eo pipefail
 
@@ -22,7 +22,7 @@ HERE="$(realpath "$(dirname "$0")")"
 I18N_SHA="$(git -C "$HERE" log -1 --format=%h -- "$HERE/..")"
 
 process() {
-  local rel="$1" tag name pre asset file src url pl_tag title body marker old_i18n old_todo
+  local rel="$1" tag name pre asset file src url pl_tag title body marker
   tag="$(jq -r .tag_name <<< "$rel")"
   name="$(jq -r .name <<< "$rel")"
   pre="$(jq -r .prerelease <<< "$rel")"
@@ -44,13 +44,9 @@ process() {
 
   body="$(jq -r --arg t "$pl_tag" '.[] | select(.tag_name == $t) | .body' <<< "$OWN")"
   marker="$(grep -o '<!-- polish-gui .*-->' <<< "$body" | head -n1 || true)"
-  if [[ "$FORCE" != true && "$marker" == *"src=$src "* ]]; then
-    old_i18n="$(sed -E 's/.* i18n=([^ ]+).*/\1/' <<< "$marker")"
-    old_todo="$(sed -E 's/.* todo=([0-9]+).*/\1/' <<< "$marker")"
-    if [[ "$old_todo" == 0 || "$old_i18n" == "$I18N_SHA" ]]; then
-      echo ">> $name: already published as $pl_tag"
-      return
-    fi
+  if [[ "$FORCE" != true && "$marker" == *"src=$src i18n=$I18N_SHA "* ]]; then
+    echo ">> $name: already published as $pl_tag"
+    return
   fi
 
   echo ">> $name: building $pl_tag"
@@ -62,7 +58,7 @@ process() {
   out="$work/${file%_upgrade.bin}-pl_upgrade.bin"
   todo="$work/todo.json"
   "$HERE/patch_image.sh" "$FW_REPO" "$work/in.bin" "$out" "$todo"
-  count="$(jq '(.ui | length) + (.errors | length)' "$todo")"
+  count="$(jq '(.ui | length) + (.errors | length) + (.web | length)' "$todo")"
   sum="$(sha256sum "$out" | cut -d' ' -f1)"
 
   if [[ "$count" == 0 ]]; then
@@ -71,18 +67,19 @@ process() {
     note="**$count nowych lub zmienionych tekstów jest jeszcze po angielsku** (lista w \`todo.json\`)."
   fi
   cat > "$work/notes.md" <<NOTES
-Polskie menu na ekranie dotykowym Snapmakera U1, doklejone automatycznie do wydania **[$name](https://github.com/$UPSTREAM/releases/tag/$tag)** od paxx12. $note
+Polski ekran dotykowy i strona Firmware Config dla Snapmakera U1, doklejone automatycznie do wydania **[$name](https://github.com/$UPSTREAM/releases/tag/$tag)** od paxx12. $note
 
 ## Instalacja
 1. Pobierz \`$(basename "$out")\`.
 2. Wgraj jak zwykłą aktualizację lokalną (pendrive albo firmware-config).
 3. Na ekranie wybierz język **Polski** (zajmuje miejsce tureckiego).
+4. Strona Firmware Config jest od razu po polsku. Jeśli widać starą wersję, odśwież ją przez Ctrl+F5.
 
-Poza językiem ekranu firmware jest identyczny z wydaniem paxx12. Aktualizacja przez kanał paxx12 w firmware-config wgra wersję bez polskiego. Obraz powstał automatycznie i nie był testowany na drukarce.
+Poza tłumaczeniem firmware jest identyczny z wydaniem paxx12. Aktualizacja przez kanał paxx12 w firmware-config wgra wersję bez polskiego. Obraz powstał automatycznie i nie był testowany na drukarce.
 
 SHA-256: \`$sum\`
 
-*English: the paxx12 build linked above with a Polish translation of the stock touchscreen GUI in the Turkish slot. Built automatically, not tested on a printer.*
+*English: the paxx12 build linked above with a Polish translation of the stock touchscreen GUI (in the Turkish slot) and of the Firmware Config page. Built automatically, not tested on a printer.*
 
 <!-- polish-gui src=$src i18n=$I18N_SHA todo=$count -->
 NOTES

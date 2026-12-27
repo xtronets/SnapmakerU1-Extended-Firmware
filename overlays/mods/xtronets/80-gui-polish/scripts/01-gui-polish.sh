@@ -10,6 +10,7 @@
 # therefore takes over the Turkish slot (tr-TR):
 #   1. the tr-TR UI and error-message JSON files are replaced with Polish,
 #   2. the menu label "Türkçe" in /usr/bin/gui is changed to "Polski".
+#   3. the Firmware Config web page gets its Polish texts (webui/).
 # The label lives in a fixed-size, NUL-padded slot, so the binary layout does
 # not change. The build fails if the label is not found exactly once.
 
@@ -42,8 +43,10 @@ mkdir "$WORK_DIR/stock"
 cp "$RES_DIR/locales/en-GB.json" "$RES_DIR/text/exception_en-GB.json" "$WORK_DIR/stock/"
 python3 "$CUR_DIR/../i18n/i18n.py" merge "$WORK_DIR/stock" "$WORK_DIR/out"
 # Set by i18n/patch_image.sh to get the list of texts left in English
+todo_web="$WORK_DIR/out/todo_web.json"
+python3 "$CUR_DIR/../webui/webui.py" install "$ROOTFS_DIR/usr/local/share/firmware-config" "$todo_web"
 if [[ -n "$I18N_TODO" ]]; then
-  cp "$WORK_DIR/out/todo.json" "$I18N_TODO"
+  jq --slurpfile web "$todo_web" '. + {web: $web[0]}' "$WORK_DIR/out/todo.json" > "$I18N_TODO"
 fi
 
 install_as "$WORK_DIR/out/pl.json" "$RES_DIR/locales/tr-TR.json"
