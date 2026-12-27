@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (c) 2026 @xtronets
+#
+# Adds the Polish touchscreen GUI to every new paxx12 release and publishes it here.
+# The translation and the scripts live on the `gui-polish` branch.
+
+name: Polish firmware
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild even if nothing changed
+        type: boolean
+        default: false
+
+concurrency:
+  group: polish-firmware
+  cancel-in-progress: false
+
+jobs:
+  polish:
+    if: github.repository == 'xtronets/SnapmakerU1-Extended-Firmware'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      actions: write
+    steps:
+    - name: Checkout translation
+      uses: actions/checkout@v4
+      with:
+        ref: gui-polish
+        path: pl
+        fetch-depth: 0
+        persist-credentials: false
+
+    - name: Checkout paxx12 image tools
+      uses: actions/checkout@v4
+      with:
+        repository: paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+        ref: develop
+        path: fw
+        persist-credentials: false
+
+    - name: Build image tools
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq squashfs-tools libssl-dev
+        make -C fw tools
+
+    - name: Patch and publish new releases
+      env:
+        GH_TOKEN: ${{ github.token }}
+        FORCE: ${{ inputs.force || false }}
+        TARGET_SHA: ${{ github.sha }}
+      run: |
+        sudo git config --system --add safe.directory '*'
+        sudo --preserve-env=GH_TOKEN,FORCE,TARGET_SHA,GITHUB_REPOSITORY,GITHUB_STEP_SUMMARY \
+          pl/overlays/mods/xtronets/80-gui-polish/i18n/auto_release.sh fw
+
+    # GitHub turns schedules off after 60 days without commits
+    - name: Keep the schedule enabled
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/polish_firmware.yaml/enable"
