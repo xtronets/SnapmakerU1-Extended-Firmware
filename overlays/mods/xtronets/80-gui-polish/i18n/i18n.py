@@ -49,7 +49,7 @@ GUI_REL = "usr/bin/gui"
 
 RN = re.compile(r"(?<![A-Za-z])(Toolhead|toolhead|Feeder|feeder|Extruder|extruder|Channel|channel) ([1-4])(?![0-9])")
 RA = re.compile(r"(?<![A-Za-z])([XYZ])(?=(-axis| axis\b))")
-PH = re.compile(r"%[-0-9.]*l*[sdfuxc]|\{[^}]*\}")
+PH = re.compile(r"#|%[-0-9.]*l*[sdfuxc]|\{[^}]*\}")
 
 
 def load(p):
