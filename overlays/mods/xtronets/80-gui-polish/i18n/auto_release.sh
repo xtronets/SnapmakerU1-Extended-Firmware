@@ -19,7 +19,8 @@ FW_REPO="$(realpath "${1:?Usage: $0 <firmware-repo-with-built-tools>}")"
 UPSTREAM="${UPSTREAM:-paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware}"
 : "${GITHUB_REPOSITORY:?}" "${TARGET_SHA:?}"
 HERE="$(realpath "$(dirname "$0")")"
-I18N_SHA="$(git -C "$HERE" log -1 --format=%h -- "$HERE/..")"
+# The translation and the fork's extra overlays (patch_image.sh): a change to either rebuilds the releases
+I18N_SHA="$(git -C "$HERE" log -1 --format=%h -- "$HERE/.." "$HERE/../../../../firmware-extended/43-feature-switch-print-extruder")"
 
 process() {
   local rel="$1" tag name pre asset file src url pl_tag title body marker
@@ -75,11 +76,14 @@ Polski ekran dotykowy i strona Firmware Config dla Snapmakera U1, doklejone auto
 3. Na ekranie wybierz język **Polski** (zajmuje miejsce tureckiego).
 4. Strona Firmware Config jest od razu po polsku. Jeśli widać starą wersję, odśwież ją przez Ctrl+F5.
 
-Poza tłumaczeniem firmware jest identyczny z wydaniem paxx12. Aktualizacja przez kanał paxx12 w firmware-config wgra wersję bez polskiego. Obraz powstał automatycznie i nie był testowany na drukarce.
+## Ręczna zmiana głowicy w trakcie druku
+Obraz ma też polecenie \`SWITCH_PRINT_EXTRUDER EXTRUDER=<0-3>\`, zgłoszone do paxx12 w [PR #1054](https://github.com/$UPSTREAM/pull/1054). Wpisane w konsoli Fluidd lub Mainsail w trakcie druku pauzuje wydruk i kończy go na wybranej głowicy (0 = T1 … 3 = T4), tak jak fabryczne auto-uzupełnianie filamentu. Wymaga tej samej dyszy i tego samego typu filamentu, inny typ tylko z \`FORCE=1\`.
+
+Poza tym firmware jest identyczny z wydaniem paxx12. Aktualizacja przez kanał paxx12 w firmware-config wgra wersję bez polskiego. Obraz powstał automatycznie i nie był testowany na drukarce.
 
 SHA-256: \`$sum\`
 
-*English: the paxx12 build linked above with a Polish translation of the stock touchscreen GUI (in the Turkish slot) and of the Firmware Config page. Built automatically, not tested on a printer.*
+*English: the paxx12 build linked above with a Polish translation of the stock touchscreen GUI (in the Turkish slot) and of the Firmware Config page, plus \`SWITCH_PRINT_EXTRUDER\` (paxx12 PR #1054). Built automatically, not tested on a printer.*
 
 <!-- polish-gui src=$src i18n=$I18N_SHA todo=$count -->
 NOTES
